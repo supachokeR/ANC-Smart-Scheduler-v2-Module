@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ANC Smart Scheduler v2 + HDP Module</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:linear-gradient(135deg,#050c18 0%,#0a1428 50%,#050c18 100%);min-height:100vh;font-family:'Sarabun',system-ui,sans-serif;color:#e2e8f0;padding:1rem;}
+:root{--accent:#6366f1;--accent2:#3b82f6;--t1:#7c3aed;--t2:#0284c7;--t3:#059669;--warn:#f59e0b;--danger:#ef4444;--glass:rgba(255,255,255,0.04);--glass-b:rgba(255,255,255,0.08);}
+.app{max-width:960px;margin:0 auto;}
+.topbar{background:linear-gradient(135deg,#1a1040,#0f2855,#0d1a3a);border-radius:16px 16px 0 0;padding:1.25rem 1.5rem;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.logo{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.topbar h1{font-family:'Prompt',sans-serif;font-size:16px;font-weight:600;color:#f1f5f9;margin:0;}
+.topbar p{font-size:11px;color:#94a3b8;margin:0;}
+.body{background:rgba(7,13,28,0.97);border-radius:0 0 16px 16px;padding:1.25rem 1.5rem;}
+.tabs{display:flex;gap:.375rem;margin-bottom:1rem;}
+.tab{flex:1;padding:.55rem;border-radius:8px;border:1px solid var(--glass-b);background:var(--glass);font-size:12px;font-weight:500;color:#94a3b8;cursor:pointer;text-align:center;transition:all .2s;}
+.tab.active{background:rgba(99,102,241,0.18);border-color:rgba(99,102,241,0.4);color:#a5b4fc;}
+.glass{background:var(--glass);border:1px solid var(--glass-b);border-radius:12px;padding:1rem 1.25rem;margin-bottom:.875rem;}
+.sec-t{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.75rem;}
+label.field{font-size:13px;color:#cbd5e1;display:block;margin-bottom:.4rem;}
+input[type=date],input[type=number],input[type=text],select{width:100%;background:#0f1729;border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#f1f5f9;padding:.55rem .75rem;font-size:13px;outline:none;transition:border .2s;font-family:'Sarabun',sans-serif;}
+input:focus,select:focus{border-color:var(--accent);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem;}
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.5rem;}
+.risk-item{display:flex;align-items:center;gap:7px;font-size:12px;color:#94a3b8;cursor:pointer;padding:.35rem .5rem;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);transition:all .15s;}
+.risk-item:hover{border-color:var(--accent);background:rgba(99,102,241,0.07);}
+.risk-item input{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+.asp-box{display:none;background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.06));border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:.875rem 1rem;margin-top:.75rem;}
+.asp-box.show{display:block;}
+.btn-primary{width:100%;padding:.8rem;background:linear-gradient(135deg,#4f46e5,#2563eb);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:'Sarabun',sans-serif;margin-top:.5rem;transition:opacity .2s,transform .1s;}
+.btn-primary:hover{opacity:.9;} .btn-primary:active{transform:scale(.98);}
+#loading{display:none;text-align:center;padding:3rem 1rem;}
+.spinner{width:48px;height:48px;border:3px solid rgba(99,102,241,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#results{display:none;}
+.t-pills{display:flex;gap:.5rem;margin-bottom:.875rem;}
+.t-pill{flex:1;padding:.55rem;border-radius:8px;text-align:center;}
+.tp1{background:rgba(124,58,237,0.13);border:1px solid rgba(124,58,237,0.28);color:#a78bfa;}
+.tp2{background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.28);color:#38bdf8;}
+.tp3{background:rgba(5,150,105,0.12);border:1px solid rgba(5,150,105,0.28);color:#2dd4bf;}
+.pill-l{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;opacity:.7;}
+.pill-v{font-size:17px;font-weight:700;margin-top:2px;}
+.nv-ban{background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.18);border-radius:10px;padding:.65rem 1rem;margin-bottom:.875rem;display:flex;align-items:center;gap:.7rem;font-size:12px;color:#fcd34d;}
+.edc-bar{background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.14);border-radius:8px;padding:.5rem .875rem;font-size:12px;color:#a5b4fc;display:flex;justify-content:space-between;margin-bottom:.875rem;}
+.asp-ban{background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:.65rem 1rem;margin-bottom:.875rem;font-size:12px;color:#fcd34d;}
+.vtbl{width:100%;border-collapse:collapse;}
+.vtbl th{background:rgba(255,255,255,0.04);padding:.5rem .7rem;font-size:11px;font-weight:600;color:#475569;text-align:left;border-bottom:1px solid rgba(255,255,255,0.07);}
+.vrow{border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background .15s;}
+.vrow:hover{background:rgba(255,255,255,0.025);}
+.vrow.t1 td:first-child{border-left:3px solid var(--t1);}
+.vrow.t2 td:first-child{border-left:3px solid var(--t2);}
+.vrow.t3 td:first-child{border-left:3px solid var(--t3);}
+.vrow td{padding:.6rem .7rem;font-size:12px;color:#cbd5e1;vertical-align:middle;}
+.sb{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:600;}
+.sb-p{background:rgba(100,116,139,.18);color:#64748b;}
+.sb-s{background:rgba(245,158,11,.13);color:#fbbf24;}
+.sb-u{background:rgba(99,102,241,.13);color:#818cf8;}
+.vdet{display:none;background:#0a1020;}
+.vdet td{padding:.75rem 1rem 1rem;}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;}
+.dcol-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem;}
+.dcol ul{list-style:none;margin:0;padding:0;}
+.dcol ul li{font-size:11px;color:#94a3b8;padding:2px 0 2px 10px;position:relative;}
+.dcol ul li::before{content:"›";position:absolute;left:2px;color:#475569;}
+.mfm{background:linear-gradient(135deg,rgba(99,102,241,0.07),rgba(59,130,246,0.04));border:1px solid rgba(99,102,241,0.22);border-radius:10px;padding:.875rem;margin-top:.7rem;}
+.mfm-h{display:flex;align-items:center;gap:7px;margin-bottom:.45rem;}
+.mfm-av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.mfm-role{font-size:11px;font-weight:600;color:#818cf8;}
+.mfm-txt{font-size:12px;color:#cbd5e1;line-height:1.65;}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem;}
+.tag{font-size:10px;padding:2px 7px;border-radius:99px;}
+.tag-b{background:rgba(99,102,241,0.1);color:#818cf8;border:1px solid rgba(99,102,241,0.2);}
+.tag-w{background:rgba(245,158,11,0.1);color:#fbbf24;border:1px solid rgba(245,158,11,0.22);}
+.diet{margin-top:.45rem;font-size:11px;color:#86efac;background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.14);border-radius:6px;padding:.4rem .65rem;}
+.hdp-row{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.16);border-radius:8px;padding:.55rem .8rem;margin-top:.6rem;}
+.hdp-row-t{font-size:10px;font-weight:700;text-transform:uppercase;color:#f87171;letter-spacing:.05em;margin-bottom:.3rem;}
+.hdp-row ul{list-style:none;margin:0;padding:0;}
+.hdp-row ul li{font-size:11px;color:#fca5a5;padding:1px 0 1px 10px;position:relative;}
+.hdp-row ul li::before{content:"!";position:absolute;left:1px;font-weight:700;color:#ef4444;}
+.hdp-alert{margin-top:.5rem;font-size:11px;color:#f87171;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.18);border-radius:6px;padding:.35rem .6rem;}
+.sum-row{display:flex;gap:.7rem;margin-top:1.25rem;}
+.sum-c{flex:1;background:var(--glass);border:1px solid var(--glass-b);border-radius:10px;padding:.875rem;text-align:center;}
+.sum-n{font-size:20px;font-weight:600;}
+.sum-l{font-size:10px;color:#64748b;margin-top:2px;}
+.reset-btn{background:transparent;border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#94a3b8;padding:.4rem .9rem;font-size:12px;cursor:pointer;float:right;font-family:'Sarabun',sans-serif;}
+.reset-btn:hover{border-color:var(--accent);color:#818cf8;}
+/* HDP Tab */
+.hdp-hdr{display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.7rem .875rem;border-radius:8px;border:1px solid var(--glass-b);background:var(--glass);margin-bottom:.5rem;transition:background .15s;}
+.hdp-hdr:hover{background:rgba(255,255,255,0.05);}
+.hdp-hdr .hi{font-size:16px;flex-shrink:0;}
+.hdp-hdr .ht{font-size:13px;font-weight:500;color:#e2e8f0;flex:1;}
+.hdp-hdr .hb{font-size:10px;padding:2px 8px;border-radius:99px;}
+.hdp-body{display:none;background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:.875rem;margin-bottom:.875rem;}
+.hdp-body.open{display:block;}
+.dtbl{width:100%;border-collapse:collapse;font-size:11px;}
+.dtbl th{background:rgba(239,68,68,0.1);padding:.4rem .6rem;color:#f87171;font-weight:600;text-align:left;border-bottom:1px solid rgba(239,68,68,0.2);}
+.dtbl td{padding:.4rem .6rem;color:#94a3b8;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:top;}
+.sf-c{display:flex;flex-direction:column;gap:.4rem;}
+.sf-i{display:flex;align-items:center;gap:.6rem;padding:.4rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,0.05);font-size:12px;color:#94a3b8;cursor:pointer;}
+.sf-i:hover{background:rgba(255,255,255,0.03);}
+.sf-i input{width:14px;height:14px;accent-color:#ef4444;flex-shrink:0;}
+.sf-i.ck{border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.06);color:#fca5a5;}
+.sf-res{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:.65rem .875rem;font-size:12px;color:#f87171;margin-top:.65rem;display:none;}
+.sf-res.show{display:block;}
+.sf-ok{background:rgba(20,184,166,0.1);border:1px solid rgba(20,184,166,0.25);border-radius:8px;padding:.65rem .875rem;font-size:12px;color:#2dd4bf;margin-top:.65rem;display:none;}
+.sf-ok.show{display:block;}
+.drug{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:.75rem;margin-bottom:.5rem;}
+.drug-n{font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:.3rem;}
+.dr{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;margin-right:.3rem;}
+.dr-iv{background:rgba(99,102,241,0.15);color:#818cf8;}
+.dr-po{background:rgba(20,184,166,0.13);color:#2dd4bf;}
+.dr-im{background:rgba(245,158,11,0.13);color:#fbbf24;}
+.drug-d{font-size:11px;color:#94a3b8;line-height:1.6;margin-top:.3rem;}
+.drug-w{font-size:10px;color:#fbbf24;background:rgba(245,158,11,0.06);border-radius:4px;padding:.25rem .5rem;margin-top:.3rem;}
+.bp-res{font-size:13px;font-weight:600;padding:.4rem .8rem;border-radius:6px;margin-top:.5rem;}
+.bp-n{background:rgba(20,184,166,0.12);color:#2dd4bf;border:1px solid rgba(20,184,166,0.2);}
+.bp-m{background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.2);}
+.bp-sv{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.22);}
+.asp-calc{background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:.875rem;margin-top:.5rem;}
+.info{font-size:11px;color:#94a3b8;line-height:1.7;}
+.btn-sm{background:linear-gradient(135deg,#6d28d9,#4f46e5);border:none;border-radius:6px;color:#fff;padding:.4rem .875rem;font-size:12px;cursor:pointer;font-family:'Sarabun',sans-serif;}
+.bp-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;}
+.bp-row input{max-width:80px;width:80px;}
+.info-note{background:rgba(0,0,0,0.3);border-radius:6px;padding:.5rem .75rem;font-size:11px;color:#64748b;margin-top:.5rem;}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <div class="logo">🤰</div>
+  <div>
+    <h1>ANC Smart Scheduler v2 + HDP Module</h1>
+    <p>RTCOG OB 66-029 (Prenatal Care) · OB 63-021 (Hypertensive Disorders) · AI MFM Advisor</p>
+  </div>
+</div>
+<div class="body">
+<div class="tabs">
+  <div class="tab active" id="tab-anc" onclick="switchTab('anc')">📅 ANC Schedule</div>
+  <div class="tab" id="tab-hdp" onclick="switchTab('hdp')">❤️‍🩹 HDP Assessment & Management</div>
+</div>
+
+<!-- ANC PANE -->
+<div id="pane-anc">
+<div id="inp">
+  <div class="glass">
+    <div class="sec-t">ข้อมูลการตั้งครรภ์</div>
+    <div class="row2">
+      <div><label class="field">วันกำหนดคลอด (EDC / EDD)</label><input type="date" id="edd"></div>
+      <div><label class="field">น้ำหนัก (กก.) — สำหรับคำนวณ Aspirin</label><input type="number" id="wt" placeholder="เช่น 58" min="30" max="150"></div>
+    </div>
+    <div class="sec-t">ปัจจัยเสี่ยง (เลือกที่เกี่ยวข้อง)</div>
+    <div class="risk-grid">
+      <label class="risk-item"><input type="checkbox" value="ตั้งครรภ์แฝด" onchange="ckAsp()"> ตั้งครรภ์แฝด</label>
+      <label class="risk-item"><input type="checkbox" value="ประวัติเบาหวาน Type 1/2 หรือ GDM" onchange="ckAsp()"> เบาหวาน / GDM</label>
+      <label class="risk-item"><input type="checkbox" value="ความดันโลหิตสูงเรื้อรัง (Chronic HT)" onchange="ckAsp()"> ความดันโลหิตสูง</label>
+      <label class="risk-item"><input type="checkbox" value="โรคไต (CKD)" onchange="ckAsp()"> โรคไต (CKD)</label>
+      <label class="risk-item"><input type="checkbox" value="ภาวะ Autoimmune (SLE/APS)" onchange="ckAsp()"> SLE / APS</label>
+      <label class="risk-item"><input type="checkbox" value="ครรภ์เป็นพิษในครรภ์ก่อน" onchange="ckAsp()"> ครรภ์เป็นพิษ (เดิม)</label>
+      <label class="risk-item"><input type="checkbox" value="ผ่าตัดคลอดครั้งก่อน" onchange="ckAsp()"> ผ่าตัดคลอดเดิม</label>
+      <label class="risk-item"><input type="checkbox" value="อายุ ≥35 ปี (AMA)" onchange="ckAsp()"> อายุ ≥35 ปี</label>
+      <label class="risk-item"><input type="checkbox" value="ครรภ์แรก (Nulliparous)" onchange="ckAsp()"> ครรภ์แรก</label>
+      <label class="risk-item"><input type="checkbox" value="โรคอ้วน BMI ≥30" onchange="ckAsp()"> โรคอ้วน BMI ≥30</label>
+    </div>
+    <div class="asp-box" id="asp-rec">
+      <div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:.4rem;">💊 แนะนำ Aspirin เพื่อป้องกัน Preeclampsia (RTCOG OB63-021)</div>
+      <div style="font-size:11px;color:#fcd34d;" id="asp-body"></div>
+    </div>
+    <button class="btn-primary" onclick="generate()">🗓️ สร้างตารางนัดฝากครรภ์ + คำแนะนำ MFM</button>
+  </div>
+</div>
+<div id="loading"><div class="spinner"></div><p style="font-size:13px;color:#94a3b8;" id="load-msg">กำลังประมวลผล...</p></div>
+<div id="results">
+  <button class="reset-btn" onclick="reset()">← กรอกใหม่</button>
+  <div id="edc-bar"></div>
+  <div class="t-pills" id="t-pills"></div>
+  <div id="nv-ban"></div>
+  <div id="asp-ban"></div>
+  <div class="glass" style="padding:0;overflow:hidden;"><table class="vtbl"><thead><tr><th>#</th><th>วันที่นัด</th><th>อายุครรภ์</th><th>Visit</th><th>กิจกรรมหลัก</th><th>สถานะ</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <div class="sum-row" id="sum-row"></div>
+</div>
+</div>
+
+<!-- HDP PANE -->
+<div id="pane-hdp" style="display:none;">
+
+<div class="hdp-hdr" onclick="togHdp('hbp')">
+  <span class="hi">🩺</span><span class="ht">จำแนกระดับความดันโลหิต + เกณฑ์การรักษา</span>
+  <span class="hb" style="background:rgba(14,165,233,0.12);color:#38bdf8;">BP Classifier</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hbp">▶</span>
+</div>
+<div class="hdp-body" id="hbp">
+  <div class="bp-row">
+    <span style="font-size:12px;color:#94a3b8;min-width:40px;">SBP</span>
+    <input type="number" id="sbp" placeholder="เช่น 148" min="80" max="250" oninput="clsBP()">
+    <span style="color:#475569;">/</span>
+    <input type="number" id="dbp" placeholder="เช่น 96" min="40" max="150" oninput="clsBP()">
+    <span style="font-size:12px;color:#94a3b8;">mmHg</span>
+  </div>
+  <div id="bp-res-div"></div>
+  <div style="margin-top:.875rem;">
+    <div class="sec-t">เกณฑ์ให้ยาลดความดัน (RTCOG OB63-021)</div>
+    <div class="info">
+      <b style="color:#f1f5f9;">ขณะตั้งครรภ์ (PE/Gestational HT):</b> เริ่มยาเมื่อ SBP ≥160 หรือ DBP ≥110 mmHg → รักษาภายใน 1 ชั่วโมง<br>
+      <b style="color:#f1f5f9;">CHT without end-organ damage:</b> เริ่มยาเมื่อ SBP ≥160 หรือ DBP ≥110 | Target: SBP 120-&lt;160 / DBP 80-&lt;110<br>
+      <b style="color:#f1f5f9;">CHT with end-organ damage:</b> เริ่มยาเมื่อ SBP ≥150 หรือ DBP ≥100<br>
+      <b style="color:#f1f5f9;">หลังคลอด:</b> รักษาเมื่อ SBP ≥150/DBP ≥100 (≥2 ครั้ง ห่าง 4-6 ชม.) หรือ SBP ≥160/DBP ≥110 → รักษาภายใน 1 ชม.
+    </div>
+  </div>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hclass')">
+  <span class="hi">📋</span><span class="ht">เกณฑ์วินิจฉัยความดันโลหิตสูงขณะตั้งครรภ์ (6 ชนิด)</span>
+  <span class="hb" style="background:rgba(124,58,237,0.12);color:#a78bfa;">RTCOG 2563</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hclass">▶</span>
+</div>
+<div class="hdp-body" id="hclass">
+  <table class="dtbl">
+    <thead><tr><th style="min-width:140px;">ชนิด</th><th>เกณฑ์วินิจฉัย</th></tr></thead>
+    <tbody>
+      <tr><td style="color:#f87171;font-weight:600;">Preeclampsia</td><td>SBP≥140 หรือ DBP≥90 (2 ครั้ง ห่าง ≥4 ชม.) GA >20 wks + Proteinuria ≥300 mg/24h หรือ P:Cr ≥0.3<br><span style="color:#64748b;font-size:10px;">หรือ new-onset HTN + thrombocytopenia &lt;100,000 / Cr >1.1 / AST/ALT >2×ULN / pulmonary edema / headache / visual disturbance</span></td></tr>
+      <tr><td style="color:#fbbf24;font-weight:600;">Gestational HT</td><td>SBP≥140 หรือ DBP≥90 GA >20 wks ไม่มี proteinuria BP กลับปกติภายใน 12 wks หลังคลอด (วินิจฉัยหลังคลอดเท่านั้น)</td></tr>
+      <tr><td style="color:#ef4444;font-weight:600;">HELLP syndrome</td><td>LDH ≥600 U/L + AST/ALT >2×ULN + Platelets &lt;100,000/mm³</td></tr>
+      <tr><td style="color:#ef4444;font-weight:600;">Eclampsia</td><td>ชักในสตรีตั้งครรภ์ที่มีภาวะครรภ์เป็นพิษ โดยไม่ได้เกิดจากสาเหตุอื่น</td></tr>
+      <tr><td style="color:#94a3b8;font-weight:600;">Chronic HT</td><td>HTN ก่อนตั้งครรภ์หรือวินิจฉัยก่อน GA 20 wks / ยังสูงหลังคลอด >12 wks</td></tr>
+      <tr><td style="color:#f59e0b;font-weight:600;">CHT + Superimposed PE</td><td>CHT ที่ควบคุมได้ดี → BP ขึ้น/เพิ่มยา + new-onset proteinuria หรือ severe features</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hsf')">
+  <span class="hi">⚠️</span><span class="ht">Severe Features Checklist</span>
+  <span class="hb" style="background:rgba(239,68,68,0.12);color:#f87171;">ประเมินอาการรุนแรง</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hsf">▶</span>
+</div>
+<div class="hdp-body" id="hsf">
+  <div class="sf-c">
+    <label class="sf-i" id="sf1"><input type="checkbox" onchange="ckSF()"> SBP ≥160 หรือ DBP ≥110 mmHg (วัด 2 ครั้ง ห่าง ≥4 ชม.)</label>
+    <label class="sf-i" id="sf2"><input type="checkbox" onchange="ckSF()"> Thrombocytopenia: Platelets &lt;100,000/mm³</label>
+    <label class="sf-i" id="sf3"><input type="checkbox" onchange="ckSF()"> Impaired liver function: AST/ALT >2×ULN หรือปวดใต้ชายโครงขวา / ลิ้นปี่ (persistent, ไม่ตอบสนองยา)</label>
+    <label class="sf-i" id="sf4"><input type="checkbox" onchange="ckSF()"> Renal insufficiency: Creatinine >1.1 mg/dL หรือ 2× baseline (ไม่มีโรคไตอื่น)</label>
+    <label class="sf-i" id="sf5"><input type="checkbox" onchange="ckSF()"> Pulmonary edema</label>
+    <label class="sf-i" id="sf6"><input type="checkbox" onchange="ckSF()"> ปวดศีรษะ new-onset ไม่ตอบสนองต่อยาและไม่ได้เกิดจากโรคอื่น</label>
+    <label class="sf-i" id="sf7"><input type="checkbox" onchange="ckSF()"> อาการทางสายตา (Visual disturbance)</label>
+  </div>
+  <div class="sf-res" id="sf-pos">🚨 <strong>Preeclampsia with Severe Features</strong> — รับไว้ในโรงพยาบาล · ให้ MgSO₄ · ให้ยาลดความดัน (SBP≥160/DBP≥110) · พิจารณาให้คลอดตามอายุครรภ์</div>
+  <div class="sf-ok" id="sf-neg">✓ ยังไม่พบ severe features — ติดตาม expectant management ได้ถ้า GA &lt;37 wks · วัด BP 2×/wk · ตรวจ Lab ทุกสัปดาห์</div>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hasp')">
+  <span class="hi">💊</span><span class="ht">Aspirin Prophylaxis — ป้องกันภาวะครรภ์เป็นพิษ</span>
+  <span class="hb" style="background:rgba(124,58,237,0.12);color:#a78bfa;">FIGO + RTCOG</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hasp">▶</span>
+</div>
+<div class="hdp-body" id="hasp">
+  <div class="asp-calc">
+    <div class="sec-t">เกณฑ์ให้ Aspirin (RTCOG OB63-021 / ASPRE Trial 2017)</div>
+    <div class="info">
+      <b style="color:#c4b5fd;">High Risk (ข้อใดข้อหนึ่ง):</b> ครรภ์เป็นพิษในครรภ์ก่อน · Chronic HT · DM type 1/2 · CKD · SLE/APS · ครรภ์แฝด<br>
+      <b style="color:#c4b5fd;">Moderate Risk (≥2 ข้อ):</b> ครรภ์แรก · อายุ ≥35 ปี · BMI ≥30 · interval >10 ปี · ART · ประวัติครอบครัว PE<br>
+      <b style="color:#f1f5f9;">Combined screening (FIGO, แนะนำ):</b> ปัจจัยเสี่ยง + MAP + UTPI + PLGF → risk >1:100 → ให้ Aspirin
+    </div>
+    <div style="margin-top:.75rem;">
+      <label class="field" style="font-size:12px;">คำนวณขนาด Aspirin ตามน้ำหนัก</label>
+      <div class="bp-row">
+        <input type="number" id="asp-wt2" placeholder="น้ำหนัก กก." min="30" max="200" style="max-width:120px;">
+        <button class="btn-sm" onclick="calcAsp()">คำนวณ</button>
+      </div>
+      <div id="asp-res2"></div>
+    </div>
+  </div>
+  <div class="info-note" style="margin-top:.75rem;">
+    <b>ขนาดยา:</b> 150 mg/คืน (≥40 kg) หรือ 100 mg/คืน (&lt;40 kg) · ให้ก่อนนอน (ผลข้างเคียงน้อยกว่าช่วงเช้า)<br>
+    <b>ในไทย:</b> Aspirin 81 mg/เม็ด → ให้ 2 เม็ด · หรือ 300 mg หักครึ่ง (อีกครึ่งทิ้ง)<br>
+    <b>ระยะเวลา:</b> GA 11–14⁺⁶ wks → 36 wks หรือจนคลอด / เกิด PE<br>
+    <b>Compliance:</b> ต้องรับประทานได้สม่ำเสมอ ≥90% จึงจะได้ผล (ลด preterm PE ได้ ~62%)<br>
+    <b style="color:#fbbf24;">⚠ ไม่ได้ผลในรายที่มี Chronic HT</b> · ให้หลัง GA 16 wks หรือ &lt;100 mg/วัน ไม่ช่วยป้องกัน preterm PE
+  </div>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hmg')">
+  <span class="hi">⚗️</span><span class="ht">MgSO₄ — ยากันชัก (Anticonvulsant)</span>
+  <span class="hb" style="background:rgba(239,68,68,0.12);color:#f87171;">1st Line Seizure Prophylaxis</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hmg">▶</span>
+</div>
+<div class="hdp-body" id="hmg">
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-iv">IV</span> MgSO₄ — IV Regimen (เมื่อมี infusion pump)</div>
+    <div class="drug-d">
+      <b style="color:#f1f5f9;">Loading dose:</b> 10% MgSO₄ 4-6 g IV ช้าๆ อัตรา ≤1 g/นาที (หรือผสมในสารน้ำ 100 mL ให้นาน 15-20 นาที)<br>
+      <b style="color:#f1f5f9;">Maintenance:</b> 50% MgSO₄ 20 g ผสม 5%D/W 500 mL อัตรา <b>1-2 g/ชั่วโมง</b> ทาง infusion pump<br>
+      <b style="color:#f1f5f9;">ยาแก้ฤทธิ์:</b> 10% Calcium gluconate 10 mL IV ช้าๆ นาน >3 นาที
+    </div>
+    <div class="drug-w">⚠ ตรวจ Mg toxicity ทุก ≥1 ชม.: Patellar reflex absent · ปัสสาวะ ≤25 mL/ชม. · หายใจ ≤14 ครั้ง/นาที</div>
+  </div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-im">IM</span><span class="dr dr-iv">IV</span> MgSO₄ — IM Regimen (สำหรับส่งต่อ / ไม่มี infusion pump)</div>
+    <div class="drug-d">
+      <b style="color:#f1f5f9;">Loading:</b> 10% MgSO₄ 4 g IV ช้าๆ ≤1 g/นาที + 50% MgSO₄ 10 g IM แบ่งสะโพกข้างละ 5 g (ผสม 2% Xylocaine 1 mL)<br>
+      <b style="color:#f1f5f9;">Maintenance:</b> 50% MgSO₄ 5 g IM ทุก 4 ชม. (maintenance สำหรับส่งต่อ >4 ชม.)<br>
+      <b style="color:#f1f5f9;">ชักซ้ำ:</b> MgSO₄ 2-4 g IV ช้าๆ + เพิ่ม rate infusion เป็น 1.5 g/ชม.
+    </div>
+    <div class="drug-w">⚠ Cr ≥1.0 mg/dL → ลด maintenance 50% · ตรวจ Mg level ทุก 4-6 ชม.</div>
+  </div>
+  <div class="info-note">
+    <b>Therapeutic level:</b> 4-7 mEq/L (4.8-8.4 mg/dL) · <b>Loss of reflex:</b> >7 mEq/L · <b>Respiratory paralysis:</b> >10 mEq/L · <b>Cardiac arrest:</b> >25 mEq/L<br>
+    <b>Duration:</b> ต่อเนื่อง 24 ชม. หลังคลอด หรือหลังการชักครั้งสุดท้าย
+  </div>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hdrug')">
+  <span class="hi">💉</span><span class="ht">ยาลดความดันโลหิต (Antihypertensive Drugs)</span>
+  <span class="hb" style="background:rgba(20,184,166,0.12);color:#2dd4bf;">Dosing Guide</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hdrug">▶</span>
+</div>
+<div class="hdp-body" id="hdrug">
+  <div class="sec-t" style="margin-bottom:.5rem;">First-line drugs</div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-po">PO</span><span class="dr dr-iv">IV</span> Labetalol (1st line)</div>
+    <div class="drug-d">
+      <b style="color:#f1f5f9;">PO (chronic):</b> เริ่ม 100-200 mg วันละ 2 ครั้ง (สูงสุด 2,400 mg/วัน)<br>
+      <b style="color:#f1f5f9;">IV bolus (acute):</b> 20 mg → 40 mg → 80 mg IV ช้าๆ 2 นาที (ห่าง 10 นาที) → total max 220 mg<br>
+      <b style="color:#f1f5f9;">IV infusion:</b> 1-2 mg/นาที หรือ 20-160 mg/ชม. infusion pump
+    </div>
+    <div class="drug-w">⚠ ห้ามใช้: หอบหืด / heart failure / heart block >1st degree / cardiogenic shock / bradycardia รุนแรง</div>
+  </div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-po">PO</span> Nifedipine (1st line)</div>
+    <div class="drug-d">
+      <b style="color:#f1f5f9;">Immediate-release (acute):</b> 10 mg PO → 20 mg → 20 mg (ห่าง 20 นาที) → ถ้ายังสูง: labetalol 20 mg IV<br>
+      <b style="color:#f1f5f9;">Extended-release (chronic):</b> 30-60 mg วันละครั้ง (สูงสุด 120 mg/วัน)
+    </div>
+    <div class="drug-w">⚠ ห้ามใช้ร่วมกับ MgSO₄ พร้อมกัน (เสริมฤทธิ์กัน → BP ต่ำมาก) · ห้ามเจาะแคปซูล/อมใต้ลิ้น</div>
+  </div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-iv">IV</span> Hydralazine (1st line)</div>
+    <div class="drug-d">
+      <b style="color:#f1f5f9;">IV bolus:</b> Test dose 1 mg → Treatment 5-10 mg IV 2 นาที → วัด BP 20 นาที → ซ้ำ 10 mg (max 20 mg)<br>
+      <b style="color:#f1f5f9;">ถ้าไม่ได้ผล:</b> Labetalol 20→40 mg IV · IV infusion: 0.5-10 mg/ชม.
+    </div>
+  </div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-po">PO</span> Methyldopa (Chronic use only)</div>
+    <div class="drug-d"><b>250 mg วันละ 2-3 ครั้ง</b> (สูงสุด 3,000 mg/วัน) — เริ่มต้นใช้ได้ช่วงตั้งครรภ์</div>
+    <div class="drug-w">⚠ ห้ามให้หลังคลอด (เพิ่มความเสี่ยง postpartum depression)</div>
+  </div>
+  <div class="sec-t" style="margin:.75rem 0 .5rem;">Second-line drugs (เมื่อ 1st line ไม่เพียงพอ)</div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-iv">IV</span> Nicardipine (infusion pump)</div>
+    <div class="drug-d">Nicardipine 10 mg/10 mL 1 amp ผสม NSS 90 mL → ได้ 0.1 mg/mL · อัตรา 25-50 mL/ชม. (2.5-5 mg/ชม.) → titrate +2.5 mg/ชม. ทุก 15 นาที · สูงสุด 15 mg/ชม.</div>
+    <div class="drug-w">⚠ ห้ามใช้: cardiogenic shock / recent MI / severe aortic stenosis</div>
+  </div>
+  <div class="drug">
+    <div class="drug-n"><span class="dr dr-po">PO</span> Hydrochlorothiazide (2nd–3rd line)</div>
+    <div class="drug-d">12.5-50 mg/วัน — ใช้เฉพาะกรณีที่จำเป็น</div>
+  </div>
+  <div class="info-note">
+    🚫 <b style="color:#f87171;">ห้ามใช้ขณะตั้งครรภ์:</b> ACEI (enalapril, captopril) · ARB (losartan) · Atenolol<br>
+    ✅ <b style="color:#86efac;">หลังคลอด (ใช้ได้ระหว่างให้นม):</b> Nifedipine ER · Labetalol · Captopril · Enalapril · Propranolol
+  </div>
+</div>
+
+<div class="hdp-hdr" onclick="togHdp('hscr')">
+  <span class="hi">🔬</span><span class="ht">การคัดกรอง PE ในไตรมาสแรก (FIGO 2019)</span>
+  <span class="hb" style="background:rgba(99,102,241,0.12);color:#818cf8;">First-Trimester Screening</span>
+  <span style="color:#64748b;font-size:13px;" id="arr-hscr">▶</span>
+</div>
+<div class="hdp-body" id="hscr">
+  <div class="info" style="margin-bottom:.75rem;">
+    <b style="color:#f1f5f9;">Combined screening (Universal) GA 11⁺⁰–13⁺⁶ wks:</b><br>
+    ปัจจัยเสี่ยงของมารดา + MAP + UTPI + PLGF → คำนวณ risk ผ่าน <a href="https://fetalmedicine.org/research/assess/preeclampsia" target="_blank" style="color:#818cf8;">fetalmedicine.org calculator</a><br>
+    → <b>High risk = risk of preterm PE >1:100</b> → ให้ Aspirin 150 mg/คืน
+  </div>
+  <div style="font-size:11px;color:#94a3b8;background:rgba(0,0,0,0.3);border-radius:8px;padding:.75rem;margin-bottom:.75rem;">
+    <b style="color:#f1f5f9;">Detection rate ของวิธีคัดกรองต่างๆ (preterm PE / term PE):</b><br>
+    ปัจจัยเสี่ยงอย่างเดียว: 44.8% / 33.5%<br>
+    ปัจจัยเสี่ยง + MAP: 50.5% / 38.2%<br>
+    ปัจจัยเสี่ยง + MAP + UTPI: 68.4% / 41.4%<br>
+    ปัจจัยเสี่ยง + MAP + PLGF: 66.1% / 39.3%<br>
+    <b style="color:#a78bfa;">ปัจจัยเสี่ยง + MAP + UTPI + PLGF: 74.8% / 41.0%</b> ← วิธีที่ดีที่สุด
+  </div>
+  <div class="info">
+    <b style="color:#f1f5f9;">Contingent screening (2 ขั้นตอน ลดค่าใช้จ่าย):</b><br>
+    ขั้นที่ 1: ปัจจัยเสี่ยง + MAP → แบ่ง high/intermediate/low risk<br>
+    ขั้นที่ 2: เฉพาะ intermediate risk → ทำ PLGF + UTPI vaginal (GA 19-24⁺⁶ wks) → sensitivity 71% at FPR 10%
+  </div>
+</div>
+
+</div><!-- pane-hdp -->
+</div><!-- body -->
+</div><!-- app -->
+
+<script>
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const HR_PE=['ครรภ์เป็นพิษในครรภ์ก่อน','ความดันโลหิตสูงเรื้อรัง (Chronic HT)','ประวัติเบาหวาน Type 1/2 หรือ GDM','โรคไต (CKD)','ภาวะ Autoimmune (SLE/APS)','ตั้งครรภ์แฝด'];
+const VISITS=[
+  {id:'v01',ga:9,gaLabel:'≤ 10 สัปดาห์',name:'ฝากครรภ์ครั้งแรก',trimester:1,act:['ซักประวัติครบถ้วน','ตรวจร่างกายทุกระบบ + ตรวจภายใน','วัด BP, BW, Ht, BMI','บันทึก ANC record มาตรฐาน'],labs:['CBC (Hb/Hct)','Thalassemia screen (MCV+DCIP/HbE)','ABO + Rh blood group','Pap smear / HPV DNA','Urinalysis ± Urine culture','Syphilis (Reverse: ELISA→RPR)','HBsAg, HIV serology','PAPP-A + β-hCG (10-14 wks)','US: GA, FHR, จำนวนทารก'],vax:['Influenza (inactivated)'],supps:['Iron 30 mg/วัน','Iodine 220 µg/วัน','Calcium 1,000 mg/วัน','Folic acid 0.4 mg/วัน'],hdp:['คำนวณ PE risk: ปัจจัยเสี่ยง + MAP + UTPI + PLGF (11-13⁺⁶ wks)','วัด MAP ทั้ง 2 ข้างพร้อมกัน 2 ครั้ง ห่าง 1 นาที','เริ่ม Aspirin 150 mg/คืน ถ้า high-risk (GA 11-14⁺⁶ wks)','ประเมิน preeclampsia risk → พิจารณา Aspirin ก่อนคลอดจนถึง 36 wks']},
+  {id:'v02',ga:12,gaLabel:'12 สัปดาห์',name:'ติดตาม T1 + Nuchal',trimester:1,act:['วัด BP, BW','ฟัง FHR','ซักอาการผิดปกติ'],labs:['NT scan 11-14 wks + PAPP-A/β-hCG','Cell-free DNA (ถ้าบ่งชี้)'],vax:[],supps:['ต่อเนื่องจากครั้งแรก'],hdp:['ติดตาม Aspirin compliance (ต้องได้ ≥90%)','วัด BP ทุก visit — target SBP 120-<160 / DBP 80-<110 mmHg']},
+  {id:'v03',ga:16,gaLabel:'16 สัปดาห์',name:'Quad Screen / Cervical Length',trimester:2,act:['วัด BP, BW','ฟัง FHR'],labs:['Quad screen (15-20 wks): AFP, uE3, β-hCG, inhibin A','Cervical length US (รายเสี่ยง preterm)'],vax:[],supps:[],hdp:['วัด BP + ซักอาการ PE: ปวดหัว / ตาพร่า / ปวดใต้ชายโครงขวา','Contingent screening step 2: UTPI vaginal + PLGF (19-24⁺⁶ wks)']},
+  {id:'v04',ga:20,gaLabel:'18-22 สัปดาห์',name:'Anomaly Scan (ทุกราย)',trimester:2,act:['วัด BP, BW, Fundal height','ฟัง FHR','ประเมิน presentation'],labs:['Anomaly scan Level II US','ตรวจโครงสร้างทารก: สมอง/หัวใจ/ท้อง/กระดูก','ประเมิน placenta location + AFI'],vax:['Influenza (ถ้ายังไม่ได้)'],supps:[],hdp:['UTPI vaginal (contingent screening 19-24 wks)','ยืนยัน Aspirin compliance','Gestational HT: ตรวจ proteinuria ทุกสัปดาห์']},
+  {id:'v05',ga:24,gaLabel:'24 สัปดาห์',name:'ติดตาม / เตรียม GDM',trimester:2,act:['วัด BP, BW, Fundal height','ฟัง FHR','นัด GDM screening'],labs:['เตรียม 50g GCT / OGTT ที่ 24-28 wks'],vax:[],supps:[],hdp:['BP monitoring + ซักอาการ PE','Aspirin ต่อเนื่อง (จนถึง 36 wks)','PE without severe features + GA <37 wks: expectant management']},
+  {id:'v06',ga:27,gaLabel:'26-28 สัปดาห์',name:'GDM Screening + Tdap',trimester:2,act:['วัด BP, BW, Fundal height','ฟัง FHR','ตรวจ GDM'],labs:['50g GCT → 100g OGTT (ถ้า ≥140 mg/dL)','75g OGTT 1-step: FBS<92/1h<180/2h<153 mg/dL'],vax:['Tdap (27-36 wks) — สำคัญมาก','COVID-19 booster'],supps:[],hdp:['Gestational HT: ตรวจ proteinuria + platelet/Cr/LFT ทุกสัปดาห์','PE without severe features: ไม่จำเป็นต้องให้ MgSO₄','วัด BP 2 ครั้ง/สัปดาห์ (อย่างน้อย 1 ครั้ง/สัปดาห์ที่สถานพยาบาล)']},
+  {id:'v07',ga:30,gaLabel:'30 สัปดาห์',name:'T3 ตอนต้น + Lab ซ้ำ',trimester:3,act:['วัด BP, BW, Fundal height','ฟัง FHR','ประเมิน presentation','แนะนำนับลูกดิ้น'],labs:['Hct/Hb ซ้ำ','Syphilis + HIV ซ้ำ'],vax:['Tdap (ถ้ายังไม่ได้)'],supps:[],hdp:['เฝ้าระวัง severe features: ปวดหัว/ตาพร่า/ปวดท้องบน','ตรวจ CBC + Cr + LFT ทุกสัปดาห์ถ้ามี Gestational HT','Aspirin ต่อเนื่อง → หยุดที่ GA 36 wks','US ติดตาม fetal growth ทุก 3-4 wks ถ้า fetal growth restriction']},
+  {id:'v08',ga:34,gaLabel:'34 สัปดาห์',name:'ติดตาม T3 + เตรียม GBS',trimester:3,act:['วัด BP, BW, Fundal height','ประเมิน presentation','ตรวจภายใน (ถ้าไม่มีข้อห้าม)'],labs:['US: fetal weight + AFI (รายเสี่ยง)','NST ถ้ามีข้อบ่งชี้'],vax:[],supps:[],hdp:['หยุด Aspirin ที่ GA 36 wks','ประเมิน severe features ทุก visit','PE with severe features + GA ≥34 wks → ให้คลอดหลัง stabilize']},
+  {id:'v09',ga:36,gaLabel:'35-37 สัปดาห์',name:'GBS Culture + วางแผนคลอด',trimester:3,act:['วัด BP, BW','ประเมิน presentation','ตรวจภายใน: Bishop score + เชิงกราน'],labs:['GBS culture: swab ช่องคลอด + ทวารหนัก','US: fetal weight, AFI, placenta'],vax:['Tdap ครั้งสุดท้าย'],supps:[],hdp:['หยุด Aspirin ที่ GA 36 wks','PE without severe features ≥37 wks → ให้คลอด','GBS+: IV Penicillin G ระหว่างคลอด (4 MU IV ก่อนคลอด 4 ชม.)','วางแผนวิธีคลอด: คำนึงถึง BP control']},
+  {id:'v10',ga:38,gaLabel:'38 สัปดาห์',name:'ใกล้คลอด',trimester:3,act:['วัด BP, BW','ประเมิน presentation','ตรวจภายใน: Bishop score','อธิบายอาการเจ็บครรภ์จริง vs เตือน'],labs:['NST (ถ้าบ่งชี้)','US: AFI, fetal weight'],vax:[],supps:[],hdp:['เฝ้าระวัง BP หลังคลอด ≥72 ชม. ในโรงพยาบาล','วัด BP ซ้ำ 7-10 วันหลังคลอด','CHT: ให้ยาลดความดันต่อหลังคลอด (labetalol/nifedipine ER)']},
+  {id:'v11',ga:40,gaLabel:'40 สัปดาห์',name:'Term — วางแผน / Induction',trimester:3,act:['วัด BP, BW','ประเมิน presentation','ตรวจภายใน + Bishop score','อภิปรายแผนคลอด'],labs:['NST / BPP','US: AFI, fetal weight'],vax:[],supps:[],hdp:['CHT ไม่มีภาวะแทรกซ้อน: ไม่คลอดก่อน GA 38⁰⁄₇ ไม่เกิน 39⁰⁄₇','CHT ที่รับประทานยาอยู่: ไม่คลอดก่อน 37⁰⁄₇ ไม่เกิน 39⁰⁄₇','หลังคลอด: ไม่ให้ methyldopa (เสี่ยง postpartum depression)']}
+];
+
+let advData={}, allV=[];
+function fmtD(d){return `${d.getDate()} ${TM[d.getMonth()]} ${d.getFullYear()+543}`;}
+function getLMP(s){const e=new Date(s),l=new Date(e);l.setDate(l.getDate()-280);return l;}
+function getVD(lmp,g){const d=new Date(lmp);d.setDate(d.getDate()+g*7);return d;}
+function getSt(vd){const t=new Date(),diff=Math.floor((vd-t)/86400000);return diff<-14?'past':diff<=14?'soon':'upcoming';}
+
+function switchTab(t){
+  document.getElementById('pane-anc').style.display=t==='anc'?'block':'none';
+  document.getElementById('pane-hdp').style.display=t==='hdp'?'block':'none';
+  document.getElementById('tab-anc').classList.toggle('active',t==='anc');
+  document.getElementById('tab-hdp').classList.toggle('active',t==='hdp');
+}
+function togHdp(id){
+  const b=document.getElementById(id),a=document.getElementById('arr-'+id);
+  const o=b.classList.toggle('open');a.textContent=o?'▼':'▶';
+}
+function ckAsp(){
+  const ck=[...document.querySelectorAll('.risk-item input:checked')].map(c=>c.value);
+  const hr=ck.filter(v=>HR_PE.includes(v));
+  const box=document.getElementById('asp-rec'),body=document.getElementById('asp-body');
+  const wt=parseFloat(document.getElementById('wt').value)||60;
+  if(hr.length>0){
+    box.classList.add('show');
+    const dose=wt<40?'100 mg (1½ เม็ด 81 mg)':'150 mg (81 mg × 2 เม็ด)';
+    body.innerHTML=`<b>ปัจจัยเสี่ยงสูง:</b> ${hr.join(' · ')}<br>แนะนำ Aspirin <b>${dose} ก่อนนอน</b> ตั้งแต่ GA 11–14⁺⁶ wks → 36 wks<br><span style="color:#ef4444;">⚠ Chronic HT: Aspirin อาจไม่ได้ผล</span>`;
+  } else box.classList.remove('show');
+}
+function clsBP(){
+  const s=parseInt(document.getElementById('sbp').value)||0,d=parseInt(document.getElementById('dbp').value)||0;
+  const div=document.getElementById('bp-res-div');
+  if(!s||!d){div.innerHTML='';return;}
+  let cls,msg;
+  if(s>=160||d>=110){cls='bp-sv';msg=`SBP ${s} / DBP ${d} mmHg — <b>Severe Hypertension</b> → ให้ยาลดความดันภายใน 1 ชั่วโมง`;}
+  else if(s>=140||d>=90){cls='bp-m';msg=`SBP ${s} / DBP ${d} mmHg — <b>Hypertension</b> (เกณฑ์ preeclampsia/gestational HT) → ติดตาม severe features`;}
+  else if(s>=120||d>=80){cls='bp-n';msg=`SBP ${s} / DBP ${d} mmHg — BP ปกติ (อยู่ในช่วง target CHT: SBP 120-<160 / DBP 80-<110)`;}
+  else{cls='bp-n';msg=`SBP ${s} / DBP ${d} mmHg — BP ปกติ`;}
+  div.innerHTML=`<div class="bp-res ${cls}">${msg}</div>`;
+}
+function ckSF(){
+  const n=document.querySelectorAll('.sf-c input:checked').length;
+  document.querySelectorAll('.sf-i').forEach(el=>el.classList.toggle('ck',el.querySelector('input').checked));
+  document.getElementById('sf-pos').classList.toggle('show',n>0);
+  document.getElementById('sf-neg').classList.toggle('show',n===0);
+}
+function calcAsp(){
+  const wt=parseFloat(document.getElementById('asp-wt2').value)||0;
+  const div=document.getElementById('asp-res2');
+  if(!wt){div.innerHTML='';return;}
+  const dose=wt<40?'100 mg (81 mg × 1½ เม็ด)':'150 mg (81 mg × 2 เม็ด)';
+  div.innerHTML=`<div style="margin-top:.5rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);border-radius:6px;padding:.5rem .75rem;font-size:12px;color:#c4b5fd;"><b>น้ำหนัก ${wt} กก. → Aspirin ${dose} ก่อนนอน</b><br>ตั้งแต่ GA 11–14⁺⁶ wks จนถึง 36 wks หรือจนคลอด</div>`;
+}
+function toggleRow(id){
+  const det=document.getElementById('det-'+id),ico=document.getElementById('ico-'+id);
+  const o=det.style.display==='table-row';det.style.display=o?'none':'table-row';ico.textContent=o?'▶':'▼';
+}
+async function generate(){
+  const edd=document.getElementById('edd').value;
+  if(!edd){alert('กรุณาเลือกวันกำหนดคลอด');return;}
+  const risks=[...document.querySelectorAll('.risk-item input:checked')].map(c=>c.value);
+  const wt=parseFloat(document.getElementById('wt').value)||60;
+  const lmp=getLMP(edd);
+  allV=VISITS.map(v=>({...v,visitDate:getVD(lmp,v.ga)}));
+  document.getElementById('inp').style.display='none';
+  document.getElementById('loading').style.display='block';
+  document.getElementById('load-msg').textContent='กำลังสร้างคำแนะนำ MFM + HDP (AI)...';
+  try{
+    const vSum=VISITS.map(v=>({ga:v.gaLabel,name:v.name}));
+    const rT=risks.length?risks.join(', '):'ไม่มีปัจจัยเสี่ยงพิเศษ';
+    const hrPE=risks.filter(r=>HR_PE.includes(r));
+    const sys=`คุณคือสูติแพทย์ผู้เชี่ยวชาญ MFM ตอบภาษาไทย ตอบ JSON เท่านั้น ห้ามมีข้อความอื่น`;
+    const usr=`สร้างคำแนะนำ MFM สำหรับหญิงตั้งครรภ์:
+EDC: ${fmtD(new Date(edd))}
+น้ำหนัก: ${wt} กก.
+ปัจจัยเสี่ยง: ${rT}
+PE high-risk: ${hrPE.length>0?hrPE.join(', '):'ไม่มี'}
+Aspirin: ${hrPE.length>0?'ควรได้รับ 150 mg/คืน':'ไม่จำเป็น'}
+
+JSON array 11 elements:
+[{"ga":"อายุครรภ์","main_advice":"คำแนะนำ MFM 2-3 ประโยค (รวม HDP ถ้าเกี่ยวข้อง)","key_points":["จุดสำคัญ 1","2","3"],"diet_exercise":"คำแนะนำอาหาร/ออกกำลังกาย","warning_signs":["อาการเตือน 1","2","3"],"hdp_alert":"คำเตือน HDP เฉพาะ visit นี้ (ถ้าจำเป็น, ไม่เกิน 1 ประโยค, null ถ้าไม่มี)"},...]
+
+ตอบ JSON เท่านั้น ไม่มี markdown ไม่มี backtick`;
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4000,system:sys,messages:[{role:'user',content:usr}]})});
+    const data=await resp.json();
+    let raw=(data.content&&data.content[0]?data.content[0].text:'[]').replace(/```json\s*/g,'').replace(/```\s*/g,'').trim();
+    JSON.parse(raw).forEach(item=>{advData[item.ga]=item;});
+  }catch(e){console.error(e);}
+  renderResults(edd,allV,risks,wt);
+}
+function renderResults(edd,visits,risks,wt){
+  document.getElementById('loading').style.display='none';
+  document.getElementById('results').style.display='block';
+  const eddD=new Date(edd);
+  document.getElementById('edc-bar').innerHTML=`<div class="edc-bar"><span>📅 EDC: <b>${fmtD(eddD)}</b></span><span style="color:#475569;">LMP: ${fmtD(getLMP(edd))}</span></div>`;
+  document.getElementById('t-pills').innerHTML=`<div class="t-pill tp1"><div class="pill-l">T1</div><div class="pill-v">${visits.filter(v=>v.trimester===1).length}</div></div><div class="t-pill tp2"><div class="pill-l">T2</div><div class="pill-v">${visits.filter(v=>v.trimester===2).length}</div></div><div class="t-pill tp3"><div class="pill-l">T3</div><div class="pill-v">${visits.filter(v=>v.trimester===3).length}</div></div>`;
+  const today=new Date(),nv=visits.filter(v=>v.visitDate>=today).sort((a,b)=>a.visitDate-b.visitDate)[0];
+  if(nv){const dl=Math.ceil((nv.visitDate-today)/86400000);document.getElementById('nv-ban').innerHTML=`<div class="nv-ban">📌 <span><b>นัดครั้งถัดไป:</b> ${nv.name} · ${fmtD(nv.visitDate)} · อีก ${dl} วัน · ${nv.gaLabel}</span></div>`;}
+  const hrPE=risks.filter(r=>HR_PE.includes(r));
+  if(hrPE.length>0){const dose=wt<40?'100 mg':'150 mg';document.getElementById('asp-ban').innerHTML=`<div class="asp-ban">💊 <b>Aspirin ${dose}/คืน</b> ตั้งแต่ GA 11-14⁺⁶ wks ถึง 36 wks | เสี่ยงสูง: ${hrPE.join(' · ')}</div>`;}
+  let rows='';
+  visits.forEach((v,i)=>{
+    const st=getSt(v.visitDate);
+    const sb=st==='past'?'<span class="sb sb-p">ผ่านแล้ว</span>':st==='soon'?'<span class="sb sb-s">ใกล้ถึง</span>':'<span class="sb sb-u">รอนัด</span>';
+    const adv=advData[v.gaLabel];
+    let advHtml='';
+    if(adv){
+      const kT=(adv.key_points||[]).map(k=>`<span class="tag tag-b">${k}</span>`).join('');
+      const wT=(adv.warning_signs||[]).map(w=>`<span class="tag tag-w">⚠ ${w}</span>`).join('');
+      advHtml=`<div class="mfm"><div class="mfm-h"><div class="mfm-av">👨‍⚕️</div><span class="mfm-role">สูติแพทย์ MFM · ${v.gaLabel}</span></div><div class="mfm-txt">${adv.main_advice||''}</div>${adv.diet_exercise?`<div class="diet">🥗 ${adv.diet_exercise}</div>`:''}<div class="tags">${kT}${wT}</div>${adv.hdp_alert&&adv.hdp_alert!=='null'?`<div class="hdp-alert">❤️‍🩹 ${adv.hdp_alert}</div>`:''}</div>`;
+    }
+    const al=v.act.map(a=>`<li>${a}</li>`).join('');
+    const ll=v.labs.map(l=>`<li>${l}</li>`).join('');
+    const vl=v.vax.length?v.vax.map(vx=>`<li>${vx}</li>`).join(''):'';
+    const hdpl=v.hdp.map(h=>`<li>${h}</li>`).join('');
+    rows+=`<tr class="vrow t${v.trimester}" onclick="toggleRow('${v.id}')"><td style="color:#475569;font-size:11px;">${i+1}</td><td style="color:#f1f5f9;font-weight:500;">${fmtD(v.visitDate)}</td><td style="color:#94a3b8;font-size:11px;">${v.gaLabel}</td><td style="font-weight:500;">${v.name}</td><td style="font-size:11px;color:#64748b;">${v.act[0].substring(0,28)}…</td><td>${sb}</td><td><span id="ico-${v.id}" style="color:#64748b;font-size:13px;">▶</span></td></tr>
+    <tr class="vdet" id="det-${v.id}"><td colspan="7"><div class="dgrid"><div class="dcol"><div class="dcol-t" style="color:var(--t1)">🩺 กิจกรรม</div><ul>${al}</ul></div><div class="dcol"><div class="dcol-t" style="color:var(--t2)">🧪 Lab / US</div><ul>${ll}</ul>${vl?`<div class="dcol-t" style="color:var(--t3);margin-top:.5rem">💉 วัคซีน</div><ul>${vl}</ul>`:''}</div></div><div class="hdp-row"><div class="hdp-row-t">❤️‍🩹 HDP Monitoring</div><ul>${hdpl}</ul></div>${advHtml}</td></tr>`;
+  });
+  document.getElementById('tbody').innerHTML=rows;
+  document.getElementById('sum-row').innerHTML=`<div class="sum-c"><div class="sum-n" style="color:#818cf8">${visits.length}</div><div class="sum-l">Total Visits</div></div><div class="sum-c"><div class="sum-n" style="color:#38bdf8">37</div><div class="sum-l">wks คลอด (PE w/o severe)</div></div><div class="sum-c"><div class="sum-n" style="color:#fbbf24">36</div><div class="sum-l">wks หยุด Aspirin</div></div><div class="sum-c"><div class="sum-n" style="color:#f87171">160/110</div><div class="sum-l">Severe HT threshold</div></div>`;
+}
+function reset(){document.getElementById('results').style.display='none';document.getElementById('inp').style.display='block';advData={};document.getElementById('asp-ban').innerHTML='';document.getElementById('nv-ban').innerHTML='';}
+</script>
+</body>
+</html>
